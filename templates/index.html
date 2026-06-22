@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background glows -->
+    <div class="glow-sphere glow-1"></div>
+    <div class="glow-sphere glow-2"></div>
+
+    <div class="app-container">
+        <!-- Sidebar / Navigation -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="logo-container">
+                    <svg class="logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#logo-grad)" />
+                        <path d="M2 17L12 22L22 17M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        <defs>
+                            <linearGradient id="logo-grad" x1="2" y1="2" x2="22" y2="12" gradientUnits="userSpace"/>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>BigQuery <span>Pulse</span></h1>
+                    <p class="subtitle">Real-time release note hub & tracker</p>
+                </div>
+            </div>
+
+            <!-- Global Actions -->
+            <div class="header-actions">
+                <button id="theme-toggle-btn" class="btn btn-secondary" title="Toggle Light/Dark Mode">
+                    <svg class="icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="icon moon-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+                <button id="export-csv-btn" class="btn btn-secondary" title="Export to CSV">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                    </svg>
+                    <span>Export CSV</span>
+                </button>
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <svg class="icon spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                    </svg>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-content">
+            <!-- Controls Bar (Search + Filters) -->
+            <div class="controls-panel card">
+                <div class="search-wrapper">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Search release notes by keyword (e.g. Gemini, external tables)...">
+                </div>
+                <div class="filter-wrapper">
+                    <span class="filter-label">Filter:</span>
+                    <div class="filter-pills" id="filter-pills">
+                        <button class="pill active" data-filter="all">All Updates</button>
+                        <button class="pill" data-filter="feature">Features</button>
+                        <button class="pill" data-filter="announcement">Announcements</button>
+                        <button class="pill" data-filter="issue">Issues</button>
+                        <button class="pill" data-filter="deprecation">Deprecations</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Split Work Area -->
+            <div class="workspace-grid">
+                <!-- List Panel -->
+                <section class="list-panel">
+                    <div class="panel-header">
+                        <h2 id="results-count">Loading updates...</h2>
+                        <span id="last-updated" class="timestamp">Not synced yet</span>
+                    </div>
+
+                    <div class="loading-state" id="loading-state">
+                        <div class="loading-pulse"></div>
+                        <p>Fetching BigQuery release feed...</p>
+                    </div>
+
+                    <div class="empty-state hidden" id="empty-state">
+                        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="8" y1="12" x2="16" y2="12"></line>
+                        </svg>
+                        <h3>No updates found</h3>
+                        <p>Try modifying your filters or search query.</p>
+                    </div>
+
+                    <div class="updates-list" id="updates-list">
+                        <!-- Cards injected here by JS -->
+                    </div>
+                </section>
+
+                <!-- Detail & Action Panel -->
+                <section class="detail-panel card" id="detail-panel">
+                    <!-- Default State -->
+                    <div class="detail-default" id="detail-default">
+                        <div class="detail-default-content">
+                            <svg class="pulse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <h3>Select an Update</h3>
+                            <p>Choose any release note from the list to view its full details and generate a tweet.</p>
+                        </div>
+                    </div>
+
+                    <!-- Active Detail State -->
+                    <div class="detail-active hidden" id="detail-active">
+                        <div class="detail-header">
+                            <button id="close-drawer-btn" class="close-drawer-btn" title="Close Details">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                            </button>
+                            <div class="detail-meta">
+                                <span id="detail-badge" class="badge">Feature</span>
+                                <span id="detail-date" class="date">June 17, 2026</span>
+                            </div>
+                            <h2 id="detail-title">Release Details</h2>
+                            <a id="detail-link" href="#" target="_blank" class="external-link">
+                                <span>View Official Docs</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>
+                                </svg>
+                            </a>
+                        </div>
+
+                        <!-- Rendered HTML Content -->
+                        <div class="detail-body-container">
+                            <div id="detail-body" class="detail-body">
+                                <!-- Rendered HTML injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Social Composer (Tweet Panel) -->
+                        <div class="social-composer">
+                            <div class="composer-header">
+                                <div class="composer-title">
+                                    <svg class="twitter-icon" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                    </svg>
+                                    <h3>Tweet Composer</h3>
+                                </div>
+                                <span id="char-counter" class="char-counter">280</span>
+                            </div>
+
+                            <div class="composer-body">
+                                <textarea id="tweet-textarea" placeholder="Compose your tweet..."></textarea>
+                            </div>
+
+                            <div class="composer-footer">
+                                <div class="composer-tips">
+                                    <span>Tip: You can edit this text directly before posting.</span>
+                                </div>
+                                <button id="tweet-btn" class="btn btn-twitter">
+                                    <svg viewBox="0 0 24 24" fill="currentColor" class="btn-icon">
+                                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                    </svg>
+                                    <span>Post to X / Twitter</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Main JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
